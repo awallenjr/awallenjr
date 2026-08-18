@@ -1,10 +1,10 @@
-- 👋 Hi, I’m @awallenjr
-- 👀 I’m interested in AI, Automation, Cloud, Porgramming Languages, Cyber Security
-- 🌱 I’m currently learning AI and Automation
-- 💞️ I’m looking to collaborate on AI projects
-- ⚡ Fun fact: I come from a background in construction until I taught myself to program.
+### Hi, I'm Anthony 👋
 
-<!---
-awallenjr/awallenjr is a ✨ special ✨ repository because its `README.md` (this file) appears on your GitHub profile.
-You can click the Preview link to take a look at your changes.
---->
+Backend & cloud engineer with 10+ years building enterprise software, including 6 years at IBM Cloud (SoftLayer) working on cloud infrastructure, internal tooling, and an AI-assisted escalation tool built with Python, Hugging Face, and WatsonX.
+
+- 🔭 Currently building **ClaimTrack** (Go/Postgres API) and **Claims Assistant** (Python/LLM integration) — two connected projects, one feeding the other
+- 🌱 Sharpening Go, cloud infrastructure, and AI/LLM integration
+- 💬 Interested in backend systems, cloud architecture, and practical AI integration (not just chatbots — tools that plug into real workflows)
+- ⚡ Background: production software across PHP, Go, Python, and JavaScript at IBM, Securus, RealPage, and others — plus a decade in construction and skilled trades before that, which is probably why I care more about whether something actually works than whether it looks clever
+
+📫 Reach me: awallenjr83@gmail.com | [LinkedIn](https://linkedin.com/in/anthony-allen-b075042b5)
