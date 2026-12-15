@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5fb3f0"/><stop offset="1" stop-color="#2f7fcf"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" fill="url(#bg)"/>
+  <!-- shirt: red plaid -->
+  <path d="M30 200c4-38 30-56 70-56s66 18 70 56z" fill="#c8362f"/>
+  <path d="M55 160v40M80 150v50M120 150v50M145 160v40M40 178h120" stroke="#8f1f1a" stroke-width="5" opacity=".55"/>
+  <!-- overall straps -->
+  <path d="M68 150l10 50M132 150l-10 50" stroke="#2b4f80" stroke-width="12"/>
+  <!-- collar -->
+  <path d="M82 146l18 18 18-18-6-6-12 10-12-10z" fill="#f3e4c8"/>
+  <!-- neck -->
+  <rect x="88" y="128" width="24" height="22" rx="8" fill="#e8a77d"/>
+  <!-- ears -->
+  <circle cx="58" cy="100" r="11" fill="#e8a77d"/><circle cx="142" cy="100" r="11" fill="#e8a77d"/>
+  <!-- face -->
+  <ellipse cx="100" cy="98" rx="42" ry="44" fill="#f2b98f"/>
+  <!-- sideburns -->
+  <path d="M60 86c0 16 2 26 6 30l4-30zM140 86c0 16-2 26-6 30l-4-30z" fill="#6b4126"/>
+  <!-- eyes -->
+  <ellipse cx="84" cy="94" rx="5.5" ry="6.5" fill="#2b1d14"/><ellipse cx="116" cy="94" rx="5.5" ry="6.5" fill="#2b1d14"/>
+  <circle cx="86" cy="92" r="1.8" fill="#fff"/><circle cx="118" cy="92" r="1.8" fill="#fff"/>
+  <!-- brows -->
+  <path d="M75 82q9-6 18 0M107 82q9-6 18 0" stroke="#6b4126" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+  <!-- cheeks -->
+  <circle cx="74" cy="110" r="7" fill="#ec8f78" opacity=".5"/><circle cx="126" cy="110" r="7" fill="#ec8f78" opacity=".5"/>
+  <!-- nose -->
+  <ellipse cx="100" cy="106" rx="8" ry="7" fill="#e39a72"/>
+  <!-- mustache -->
+  <path d="M100 114c-6-6-20-6-26 4 8-2 16 2 26 0 10 2 18-2 26 0-6-10-20-10-26-4z" fill="#6b4126"/>
+  <!-- smile -->
+  <path d="M86 122q14 12 28 0" stroke="#7a2e22" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <!-- hard hat -->
+  <path d="M52 76c0-30 22-48 48-48s48 18 48 48z" fill="#ffc21a"/>
+  <path d="M100 28v48" stroke="#e0a100" stroke-width="8"/>
+  <path d="M84 32q-6 20-6 44M116 32q6 20 6 44" stroke="#e0a100" stroke-width="4" fill="none"/>
+  <rect x="42" y="70" width="116" height="12" rx="6" fill="#ffb000"/>
+</svg>

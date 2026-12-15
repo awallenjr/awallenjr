@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Call Hank</title>
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Call Hank">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--bg:#0f1115;--card:#1b1e25;--ink:#f4f5f7;--dim:#9aa0ab;--green:#30d158;--red:#ff3b30;--btn:rgba(255,255,255,.16)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top) + 12px) 20px calc(env(safe-area-inset-bottom) + 20px)}
+.screen.on{display:flex}
+
+/* home */
+#home header{display:flex;justify-content:space-between;align-items:center;margin:8px 0 18px}
+#home h1{font-size:34px;margin:0;font-weight:700;letter-spacing:-.5px}
+#gear{width:44px;height:44px;border-radius:50%;opacity:.35;font-size:22px}
+.fav{background:var(--card);border-radius:24px;padding:26px 20px 22px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.fav img{width:min(46vw,210px);aspect-ratio:1;border-radius:50%;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.fav .nm{font-size:30px;font-weight:700;margin-top:10px}
+.fav .sub{color:var(--dim);font-size:16px}
+#callBtn{margin-top:18px;width:100%;max-width:340px;height:84px;border-radius:42px;background:var(--green);color:#fff;font-size:28px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:14px;box-shadow:0 6px 24px rgba(48,209,88,.4);animation:bob 2.4s ease-in-out infinite}
+#callBtn:active{transform:scale(.96)}
+@keyframes bob{50%{transform:translateY(-3px)}}
+#callBtn svg{width:36px;height:36px}
+.rec{margin-top:22px;flex:1;overflow:auto}
+.rec h2{font-size:20px;margin:0 0 6px}
+.rec ul{list-style:none;margin:0;padding:0}
+.rec li{display:flex;justify-content:space-between;padding:12px 2px;border-bottom:1px solid rgba(255,255,255,.08);font-size:16px}
+.rec li span:last-child{color:var(--dim)}
+.rec .miss{color:var(--red)}
+
+/* call */
+#call{background:linear-gradient(180deg,#3d4a5c,#1d232d 55%,#12161c);align-items:center;text-align:center}
+#call .top{margin-top:7vh;display:flex;flex-direction:column;align-items:center}
+#call .who{font-size:34px;font-weight:600;margin-top:18px}
+#call .st{color:#c7ccd4;font-size:18px;margin-top:4px;font-variant-numeric:tabular-nums;min-height:26px}
+.ava{position:relative;width:min(38vw,170px);aspect-ratio:1}
+.ava img{width:100%;height:100%;border-radius:50%;position:relative;z-index:1}
+.ava::before{content:"";position:absolute;inset:-6px;border-radius:50%;border:4px solid rgba(255,255,255,.55);opacity:0;transform:scale(1);transition:opacity .2s}
+.ava.talk::before{opacity:1;animation:pulse .7s ease-in-out infinite alternate}
+.ava.ring::before{opacity:1;border-color:rgba(48,209,88,.7);animation:pulse 1s ease-in-out infinite alternate}
+@keyframes pulse{to{transform:scale(1.1)}}
+.grid{margin-top:auto;display:grid;grid-template-columns:repeat(3,minmax(0,78px));gap:22px 28px;justify-content:center}
+.grid div{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;color:#e6e8ec}
+.grid i{width:72px;height:72px;border-radius:50%;background:var(--btn);display:flex;align-items:center;justify-content:center}
+.grid i svg{width:30px;height:30px;fill:#fff}
+.grid div.act i{background:#fff}.grid div.act i svg{fill:#1d232d}
+#end{margin-top:38px;width:80px;height:80px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center}
+#end svg{width:38px;height:38px;transform:rotate(135deg)}
+#end:active{transform:scale(.94)}
+
+/* settings */
+#set{background:rgba(0,0,0,.6);align-items:center;justify-content:center;z-index:5}
+.sheet{background:var(--card);border-radius:22px;padding:22px;width:100%;max-width:420px;display:flex;flex-direction:column;gap:14px}
+.sheet h3{margin:0;font-size:22px}
+.sheet label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--dim)}
+.sheet input,.sheet select{font:16px inherit;padding:10px;border-radius:10px;border:1px solid #333a45;background:#0f1115;color:var(--ink)}
+.sheet .row{display:flex;gap:10px}
+.sheet .row button{flex:1;height:46px;border-radius:12px;background:#2c313b}
+.sheet .row button.pri{background:var(--green);color:#06210e;font-weight:700}
+.sheet p{margin:0;font-size:13px;color:var(--dim)}
+#hold{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-size:15px;color:var(--dim);pointer-events:none}
+</style>
+</head>
+<body>
+
+<section id="home" class="screen on">
+  <header><h1>Favorites</h1><button id="gear" aria-label="Grown-up settings (press and hold)">⚙︎</button></header>
+  <div class="fav">
+    <img src="hank.svg" alt="Handy Hank" draggable="false">
+    <div class="nm">Handy Hank</div>
+    <div class="sub">mobile</div>
+    <button id="callBtn"><svg viewBox="0 0 24 24" fill="#fff"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>Call</button>
+  </div>
+  <div class="rec"><h2>Recents</h2><ul id="recents"></ul></div>
+</section>
+
+<section id="call" class="screen">
+  <div class="top">
+    <div class="ava" id="ava"><img src="hank.svg" alt="" draggable="false"></div>
+    <div class="who">Handy Hank</div>
+    <div class="st" id="st">calling mobile…</div>
+  </div>
+  <div class="grid" id="grid"></div>
+  <button id="end" aria-label="End call"><svg viewBox="0 0 24 24" fill="#fff"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></button>
+</section>
+
+<section id="set" class="screen">
+  <div class="sheet">
+    <h3>Grown-up settings</h3>
+    <label>Child's name<input id="kid" maxlength="20" autocomplete="off"></label>
+    <label>Hank's voice<select id="voice"></select></label>
+    <label>Voice pitch <input id="pitch" type="range" min="0.5" max="1.5" step="0.05"></label>
+    <label>Talking speed <input id="rate" type="range" min="0.7" max="1.2" step="0.05"></label>
+    <div class="row"><button id="test">Test voice</button><button id="forget">Reset memory</button></div>
+    <p id="micinfo"></p>
+    <div class="row"><button class="pri" id="done">Done</button></div>
+  </div>
+</section>
+<div id="hold">Keep holding…</div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const LS = 'hank-phone-v1';
+
+/* ---------- memory ---------- */
+let mem = {kid:'Eli', voice:'', pitch:0.85, rate:0.95, calls:[], fav:{}, lastProject:'', facts:[]};
+try { Object.assign(mem, JSON.parse(localStorage.getItem(LS) || '{}')); } catch(e) {}
+const save = () => { try { localStorage.setItem(LS, JSON.stringify(mem)); } catch(e) {} };
+const K = () => mem.kid || 'buddy';
+
+/* ---------- screens ---------- */
+const show = id => document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+
+function renderRecents(){
+  const ul = $('#recents');
+  const list = mem.calls.slice(-8).reverse();
+  ul.innerHTML = '';
+  if(!list.length){ const li=document.createElement('li'); li.innerHTML='<span style="color:var(--dim)">No recent calls</span>'; ul.append(li); return; }
+  for(const c of list){
+    const d = new Date(c.t), li = document.createElement('li');
+    const a = document.createElement('span'), b = document.createElement('span');
+    a.textContent = 'Handy Hank' + (c.d < 5 ? ' (missed)' : '');
+    if(c.d < 5) a.className = 'miss';
+    const today = new Date().toDateString() === d.toDateString();
+    b.textContent = today ? d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}) : d.toLocaleDateString([], {weekday:'short'});
+    li.append(a, b); ul.append(li);
+  }
+}
+
+const ICONS = {
+  mute:'<path d="M12 15a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v7a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1A7 7 0 0 0 19 12z"/>',
+  keypad:'<circle cx="6" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="18" cy="5" r="2"/><circle cx="6" cy="11" r="2"/><circle cx="12" cy="11" r="2"/><circle cx="18" cy="11" r="2"/><circle cx="6" cy="17" r="2"/><circle cx="12" cy="17" r="2"/><circle cx="18" cy="17" r="2"/><circle cx="12" cy="22" r="1.6"/>',
+  speaker:'<path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/>',
+  add:'<path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/>',
+  video:'<path d="M3 6h12a2 2 0 0 1 2 2v2.5l4-3v9l-4-3V16a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/>',
+  contacts:'<circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6z"/>'
+};
+$('#grid').innerHTML = [['mute','mute'],['keypad','keypad'],['speaker','speaker'],['add','add call'],['video','FaceTime'],['contacts','contacts']]
+  .map(([k,l]) => `<div data-k="${k}"><i><svg viewBox="0 0 24 24">${ICONS[k]}</svg></i>${l}</div>`).join('');
+$('#grid').addEventListener('click', e => { const d = e.target.closest('div[data-k]'); if(d && (d.dataset.k==='mute'||d.dataset.k==='speaker')) d.classList.toggle('act'); });
+
+/* ---------- audio tones ---------- */
+let ac;
+function audio(){ if(!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if(ac.state==='suspended') ac.resume(); return ac; }
+function tone(freqs, dur, vol=0.12, at=0){
+  const c = audio(), g = c.createGain(), t = c.currentTime + at;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t+0.02);
+  g.gain.setValueAtTime(vol, t+dur-0.03); g.gain.linearRampToValueAtTime(0, t+dur);
+  g.connect(c.destination);
+  for(const f of freqs){ const o = c.createOscillator(); o.frequency.value = f; o.connect(g); o.start(t); o.stop(t+dur); }
+}
+const ringback = () => tone([440,480], 2, 0.08);              // US ringback
+const click = () => tone([1400], 0.04, 0.05);
+const hangupTones = () => { tone([480,620],0.25,0.08,0); tone([480,620],0.25,0.08,0.4); tone([480,620],0.25,0.08,0.8); };
+function hammer(){ // little workshop sound in the background
+  const c = audio();
+  for(let i=0;i<3;i++){
+    const t = c.currentTime + i*0.32, len = 0.08;
+    const b = c.createBuffer(1, c.sampleRate*len, c.sampleRate), d = b.getChannelData(0);
+    for(let j=0;j<d.length;j++) d[j] = (Math.random()*2-1) * Math.exp(-j/(c.sampleRate*0.012));
+    const s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter();
+    f.type='bandpass'; f.frequency.value=1800; g.gain.value=0.25;
+    s.buffer=b; s.connect(f); f.connect(g); g.connect(c.destination); s.start(t);
+  }
+}
+
+/* ---------- voice ---------- */
+const synth = window.speechSynthesis;
+const MALE = /(aaron|arthur|daniel|fred|alex|tom|reed|rocko|ralph|eddy|grandpa|evan|nathan|oliver|gordon|guy|david|mark|james|george|rishi|male|lee|junior)/i;
+function voices(){ return synth ? synth.getVoices().filter(v => /^en/i.test(v.lang)) : []; }
+function hankVoice(){
+  const vs = voices();
+  return vs.find(v => v.name === mem.voice)
+      || vs.find(v => /en.US/i.test(v.lang) && /(aaron|evan|nathan|tom|alex|guy|david)/i.test(v.name))
+      || vs.find(v => MALE.test(v.name))
+      || vs.find(v => /en.US/i.test(v.lang)) || vs[0] || null;
+}
+function fillVoices(){
+  const sel = $('#voice'), vs = voices(), cur = hankVoice();
+  sel.innerHTML = '';
+  for(const v of vs){ const o = document.createElement('option'); o.value = v.name; o.textContent = `${v.name} (${v.lang})`; if(cur && v.name===cur.name) o.selected = true; sel.append(o); }
+}
+if(synth){ synth.onvoiceschanged = fillVoices; }
+
+let live = 0; // id of the active call; 0 = none
+class Hangup extends Error {}
+const check = id => { if(live !== id) throw new Hangup(); };
+
+function sayOne(text, id){
+  return new Promise(res => {
+    if(!synth){ setTimeout(res, 300 + text.length*55); return; }
+    const u = new SpeechSynthesisUtterance(text), v = hankVoice();
+    if(v){ u.voice = v; u.lang = v.lang; }
+    u.pitch = +mem.pitch; u.rate = +mem.rate;
+    let done = false; const fin = () => { if(!done){ done = true; res(); } };
+    u.onend = fin; u.onerror = fin;
+    setTimeout(fin, 2500 + text.length * 120); // safety net for flaky engines
+    synth.speak(u);
+  });
+}
+async function say(text, id){
+  check(id);
+  const parts = text.replace(/\{k\}/g, K()).match(/[^.!?…]+[.!?…]*\s*/g) || [text];
+  $('#ava').classList.add('talk');
+  try{
+    for(const p of parts){ check(id); await sayOne(p.trim(), id); await sleep(140); }
+  } finally { $('#ava').classList.remove('talk'); }
+  check(id);
+}
+
+/* ---------- listening ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let useSR = !!SR, stream = null, analyser = null;
+
+async function openMic(){
+  if(useSR || stream) return;
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true}});
+    const c = audio(), src = c.createMediaStreamSource(stream);
+    analyser = c.createAnalyser(); analyser.fftSize = 1024; src.connect(analyser);
+  }catch(e){ stream = null; analyser = null; }
+}
+function closeMic(){ if(stream){ stream.getTracks().forEach(t => t.stop()); stream = null; analyser = null; } }
+
+function listenSR(ms){
+  return new Promise(res => {
+    let r; try { r = new SR(); } catch(e){ useSR = false; return res(null); }
+    r.lang = 'en-US'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 3;
+    let text = '', spoke = false, done = false, finalT;
+    const fin = () => { if(done) return; done = true; clearTimeout(to); clearTimeout(finalT); try{ r.abort(); }catch(e){} res({text: text.toLowerCase(), spoke: spoke || !!text}); };
+    const to = setTimeout(fin, ms);
+    r.onspeechstart = () => { spoke = true; clearTimeout(to); setTimeout(fin, 9000); };
+    r.onresult = e => {
+      text = Array.from(e.results).map(x => Array.from(x).map(a => a.transcript).join(' ')).join(' ');
+      if(e.results[e.results.length-1].isFinal){ clearTimeout(finalT); finalT = setTimeout(fin, 250); }
+    };
+    r.onnomatch = () => { spoke = true; };
+    r.onerror = e => { if(e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture'){ useSR = false; done = true; clearTimeout(to); res(null); } };
+    r.onend = fin;
+    try { r.start(); } catch(e){ useSR = false; done = true; clearTimeout(to); res(null); }
+  });
+}
+async function listenVAD(ms, id){
+  if(!analyser){ await sleep(3500); return {text:'', spoke:true}; } // no mic at all: just give a pause
+  const buf = new Float32Array(analyser.fftSize);
+  const level = () => { analyser.getFloatTimeDomainData(buf); let s=0; for(const x of buf) s+=x*x; return Math.sqrt(s/buf.length); };
+  let noise = 0; for(let i=0;i<6;i++){ noise += level(); await sleep(50); } noise /= 6;
+  const th = Math.max(0.015, noise * 3);
+  const start = Date.now(); let talking = false, lastLoud = 0;
+  while(true){
+    if(live !== id) return {text:'', spoke:false};
+    await sleep(60);
+    const l = level(), now = Date.now();
+    if(l > th){ talking = true; lastLoud = now; }
+    if(talking && now - lastLoud > 1100) return {text:'', spoke:true};
+    if(talking && now - start > 12000) return {text:'', spoke:true};
+    if(!talking && now - start > ms) return {text:'', spoke:false};
+  }
+}
+async function listen(id, ms=7000){
+  check(id);
+  let r = null;
+  if(useSR) r = await listenSR(ms);
+  if(!r){ await openMic(); r = await listenVAD(ms, id); }
+  check(id);
+  return r;
+}
+
+/* ---------- what Hank knows ---------- */
+const TOOLS = {
+  hammer:['hammer','hammers'], screwdriver:['screwdriver','screw driver'], drill:['drill','drills'], saw:['saw','saws','chainsaw'],
+  wrench:['wrench','wrenches'], 'tape measure':['tape measure','measuring tape','tape'], level:['level'], pliers:['pliers','plier'],
+  ladder:['ladder'], 'tool box':['toolbox','tool box'], paintbrush:['paint brush','paintbrush','paint'], shovel:['shovel'], nail:['nail','nails'], screw:['screw','screws']
+};
+const TOOL_SAY = {
+  hammer:'The hammer! Bang bang bang! That is one of my very favorites too.',
+  screwdriver:'A screwdriver! Righty tighty, lefty loosey. You know your stuff!',
+  drill:'Ooh, the drill! Rrrrrrr! It makes holes super fast.',
+  saw:'A saw! Back and forth, back and forth. We always let grown-ups use the saw, right?',
+  wrench:'A wrench! That is for tightening big bolts. Crank crank crank!',
+  'tape measure':'A tape measure! Measure twice, cut once. That is what I always say.',
+  level:'A level! That little bubble tells me if things are nice and straight.',
+  pliers:'Pliers! Pinch and grab! Those are super handy.',
+  ladder:'A ladder! Up, up, up! I always have somebody hold it for me so it is safe.',
+  'tool box':'A tool box! That is where all the good stuff lives.',
+  paintbrush:'Painting! Swish, swish. I love making things colorful.',
+  shovel:'A shovel! Dig dig dig! Great for digging holes for fence posts.',
+  nail:'Nails! You need a hammer for those. Bang bang!',
+  screw:'Screws! Twist twist twist. You need a screwdriver for those.'
+};
+const TRUCKS = {
+  excavator:['excavator','digger','backhoe'], 'dump truck':['dump truck','dumper'], bulldozer:['bulldozer','dozer'], crane:['crane'],
+  'cement mixer':['cement mixer','cement truck','concrete','mixer'], tractor:['tractor'], 'fire truck':['fire truck','firetruck','fire engine'],
+  'garbage truck':['garbage truck','trash truck','recycling truck'], 'skid steer':['skid steer','bobcat'], forklift:['forklift','fork lift'], 'monster truck':['monster truck']
+};
+const TRUCK_SAY = {
+  excavator:'An excavator! Scoop, scoop, scoop! Those can dig a giant hole in no time.',
+  'dump truck':'A dump truck! Beep beep beep, backing up, and then, dump! Kaboom!',
+  bulldozer:'A bulldozer! Pushing all that dirt around. Rumble rumble!',
+  crane:'A crane! It lifts heavy stuff way, way up high.',
+  'cement mixer':'A cement mixer! Round and round and round it goes.',
+  tractor:'A tractor! Putt putt putt. Those are super strong.',
+  'fire truck':'A fire truck! Wee-oo, wee-oo! Firefighters are real heroes.',
+  'garbage truck':'A garbage truck! It picks up the cans with that big arm. So cool!',
+  'skid steer':'A skid steer! That little guy can spin right around in a circle.',
+  forklift:'A forklift! It picks up big heavy boxes and beep beep beep.',
+  'monster truck':'A monster truck! Those giant wheels go right over everything! Vroom!'
+};
+const COLORS = ['red','blue','green','yellow','orange','purple','pink','black','white','brown','rainbow','gold','silver','gray','grey'];
+const has = (t, words) => words.some(w => new RegExp('\\b' + w + '\\b').test(t));
+const found = (t, map) => Object.keys(map).find(k => has(t, map[k]));
+
+const GENERIC = [
+  'Wow! Really? That is so cool.', 'Ha ha! I love that.', 'No way! That is awesome, {k}.', 'Is that right? You are one smart builder.',
+  'Oh yeah? Neat!', 'Ha! You crack me up, {k}.', 'Wow, I did not know that!', 'That sounds like fun!', 'Huh! Good thinking.'
+];
+
+/* projects: one per call */
+const PROJECTS = [
+  {id:'birdhouse', now:'building a little birdhouse for the bluebirds', ask:'What color do you think I should paint it?', type:'color'},
+  {id:'door', now:'fixing a squeaky door. It goes eeeeeek every time you open it', ask:'Can you make a squeaky door sound for me?', type:'sound', good:'Ha ha! That is exactly what it sounds like! I better grab my oil can.'},
+  {id:'doghouse', now:'building a doghouse for my neighbor’s new puppy', ask:'Do you think the puppy wants a big door or a little door?', type:'any', good:'Good idea! I will write that down on my plan.'},
+  {id:'table', now:'fixing a wobbly table. It goes wibble wobble, wibble wobble', ask:'Should I use a hammer or a screwdriver?', type:'tool'},
+  {id:'treehouse', now:'putting a new ladder on a treehouse', ask:'Do you like climbing up high?', type:'yesno', yes:'Me too! But we always hold on tight.', no:'That is okay! Some of us like to stay on the ground. I like the ground too.'},
+  {id:'toybox', now:'building a wooden toy box', ask:'What toys would you put in a toy box?', type:'any', good:'Ooh, those would fit perfect in there!'},
+  {id:'fence', now:'fixing a fence. A big wind blew a board right off', ask:'Can you blow like the wind? Let me hear it!', type:'sound', good:'Whoa! Hold onto your hat! That was a big wind!'},
+  {id:'sandbox', now:'building a sandbox for some kids down the street', ask:'What would you build in a sandbox?', type:'any', good:'A builder through and through!'}
+];
+
+const QUESTIONS = [
+  {ask:'Hey {k}, what is your favorite tool?', type:'tool'},
+  {ask:'Do you like big trucks? Which one is your favorite?', type:'truck'},
+  {ask:'So what did you do today?', type:'any'},
+  {ask:'Did you build anything today?', type:'yesno', yes:'You did? That is awesome! You are a real builder.', no:'That is okay. Maybe you can build a block tower later!'},
+  {ask:'Can you make a hammer sound for me? Bang bang bang!', type:'sound', good:'Woo! That was a great hammer sound!'},
+  {ask:'What sound does a drill make?', type:'sound', good:'Ha ha! That sounds just like my drill!'},
+  {ask:'If you had a tool belt, what would you put in it?', type:'tool'},
+  {ask:'Are you being a good helper for your mom and dad?', type:'yesno', yes:'I knew it! Good helpers are the best builders.', no:'Ha ha! Well, maybe you can help them with something today. That is what builders do!'},
+  {ask:'Do you wear safety goggles when you help? They keep your eyes safe!', type:'yesno', yes:'That is my guy! Safety first!', no:'Next time, ask a grown-up for some goggles. Safety first, buddy!'},
+  {ask:'What do you want to build when you grow up?', type:'any', good:'That is a big project! I bet you could do it.'},
+  {ask:'Want to hear a joke?', type:'joke'},
+  {ask:'Can you count to five with me?', type:'count'},
+  {ask:'What is your favorite color?', type:'color'}
+];
+const JOKES = [
+  ['What do you call a dinosaur with a tool belt?', 'A Tool-rannosaurus Rex! Ha ha ha!'],
+  ['Why did the toolbox take a nap?', 'Because it was all worn out from working! Ha ha!'],
+  ['What did the hammer say to the nail?', 'I have been pounding on you all day! Ha!'],
+  ['Why do builders love their trucks?', 'Because they are wheel-y good! Ha ha!']
+];
+
+function timeLine(){
+  const h = new Date().getHours();
+  if(h < 6 || h >= 20) return {late:true, s:'Whoa, it is pretty late, {k}! I am just about to go to sleep.'};
+  if(h < 11) return {s:'I am drinking my morning coffee and loading up my truck.'};
+  if(h < 14) return {s:'I am on my lunch break, eating a great big sandwich.'};
+  if(h < 18) return {s:'I am out in my workshop.'};
+  return {s:'I am cleaning up my tools and putting them away for the night.'};
+}
+
+/* react to anything a child says, in any part of the call */
+function special(t){
+  if(!t) return null;
+  if(has(t, ['bye','goodbye','good bye','see ya','see you','gotta go','got to go','hang up'])) return {bye:true};
+  if(/love you/.test(t)) return {say:'Aw, that is so nice! You are my favorite helper, {k}.'};
+  if(has(t, ['sad','hurt','owie','ouch','scared','mad','grumpy','cry','crying','sick'])) return {say:'Oh no, {k}. I am sorry. Maybe a big hug from your mom or dad will help. Hugs fix almost everything.'};
+  if(has(t, ['broke','broken','break','fix'])) return {say:'Uh oh! Something broke? Ask a grown-up to help, and we will fix it. Builders fix things!'};
+  if(/what (are|r) (you|ya) doing|whatcha doing|what you doing/.test(t)) return {say:'I am ' + cur.project.now + '!'};
+  if(/where (are|r) you/.test(t)) return {say:'I am at my workshop! It is full of tools and sawdust.'};
+  if(/how old/.test(t)) return {say:'Ha ha, I am old enough to have a whole lot of tools!'};
+  if(/come (over|to my)|can you come/.test(t)) return {say:'That would be fun! Ask your mom or dad, and maybe someday we can build something together.'};
+  if(has(t, ['joke','funny'])) return {joke:true};
+  if(has(t, ['dinosaur','dinosaurs','t rex'])) return {say:'Dinosaurs! RAWR! Did you know some dinosaurs were as big as a crane?'};
+  if(has(t, ['dog','puppy','doggy'])) return {say:'I love puppies! Woof woof!'};
+  if(has(t, ['cat','kitty'])) return {say:'A kitty! Meow! My workshop cat likes to sleep on the sawdust.'};
+  return null;
+}
+function react(q, t){
+  const sp = special(t);
+  if(sp && !sp.joke) return sp;
+  if(q.type === 'tool'){
+    const k = found(t, TOOLS);
+    if(k){ mem.fav.tool = k; save(); return {say:TOOL_SAY[k]}; }
+    return {say:pick(['Good one! I have one of those in my truck.', 'Oh yeah, that is a good tool!', 'Ooh, nice pick, {k}!'])};
+  }
+  if(q.type === 'truck'){
+    const k = found(t, TRUCKS);
+    if(k){ mem.fav.truck = k; save(); return {say:TRUCK_SAY[k]}; }
+    if(has(t, ['yes','yeah','yep','uh huh'])) return {say:'Me too! Big trucks are the best! Vroom vroom!'};
+    return {say:'Ooh, I like that one too! Big trucks are the best. Vroom vroom!'};
+  }
+  if(q.type === 'color'){
+    const c = COLORS.find(c => has(t, [c]));
+    if(c){ mem.fav.color = c; save(); return {say:c === 'rainbow' ? 'Rainbow! All the colors! That is the best idea ever!' : `Ooh, ${c}! That is a great color. I will grab my ${c} paint.`}; }
+    return {say:'Ooh, great color! I will grab that paint.'};
+  }
+  if(q.type === 'yesno'){
+    if(has(t, ['no','nope','nah','not'])) return {say:q.no};
+    return {say:q.yes};
+  }
+  if(sp) return sp;
+  return {say:q.good || pick(GENERIC)};
+}
+
+/* ---------- the call ---------- */
+let cur = null;
+
+async function startCall(){
+  if(live) return;
+  const id = Date.now(); live = id;
+  // unlock audio + speech inside the tap
+  audio(); click();
+  if(synth){ synth.cancel(); const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); }
+  if(!useSR) openMic();
+  try{ wake = await navigator.wakeLock?.request('screen'); }catch(e){}
+  cur = {id, start:0, project: pick(PROJECTS.filter(p => p.id !== mem.lastProject)), asked:new Set(), silent:0, turns:0};
+  mem.lastProject = cur.project.id; save();
+  show('call');
+  $('#st').textContent = 'calling mobile…';
+  $('#ava').classList.add('ring');
+  try{
+    await sleep(900); check(id);
+    const rings = 1 + Math.floor(Math.random()*2);
+    for(let i=0;i<rings;i++){ check(id); ringback(); await sleep(4000); }
+    check(id);
+    $('#ava').classList.remove('ring');
+    click(); navigator.vibrate?.(60);
+    cur.start = Date.now(); tick();
+    await sleep(700);
+    await conversation(id);
+  }catch(e){
+    if(!(e instanceof Hangup)) console.error(e);
+  }
+  if(live === id) endCall(true);
+}
+
+async function hear(id, ms){
+  const r = await listen(id, ms);
+  if(r.spoke || r.text){ cur.silent = 0; return r.text; }
+  cur.silent++;
+  if(cur.silent === 1){ await say('{k}? Are you still there, buddy?', id); return hear(id, ms); }
+  if(cur.silent === 2){ await say('Hello? Hello? I think you are breaking up.', id); return hear(id, ms); }
+  await say('Hmm, I cannot hear you, {k}. I will talk to you later, okay? Bye bye!', id);
+  throw new Hangup();
+}
+async function handleBye(id){
+  await say(pick(['Okay, {k}! Thanks for calling me. Bye bye, buddy!', 'Bye, {k}! Talk to you soon. Keep on building!', 'See ya later, {k}! Have a super day!']), id);
+  throw new Hangup();
+}
+async function tellJoke(id){
+  const j = pick(JOKES);
+  await say(j[0], id);
+  await hear(id, 5000);
+  await say(j[1], id);
+}
+async function countFive(id){
+  await say('Ready? One…', id);
+  for(const n of ['Two…','Three…','Four…','Five!']){ await sleep(900); check(id); await say(n, id); }
+  await say('Great counting, {k}! You can measure stuff with me any day.', id);
+}
+
+async function ask(id, q){
+  await say(q.ask, id);
+  const t = await hear(id, q.type === 'sound' ? 6000 : 8000);
+  if(q.type === 'joke'){
+    if(has(t, ['no','nope','nah'])) return say('Okay! Maybe next time.', id);
+    return tellJoke(id);
+  }
+  if(q.type === 'count'){
+    if(has(t, ['no','nope','nah'])) return say('That is okay! We can count another time.', id);
+    return countFive(id);
+  }
+  const r = react(q, t);
+  if(r.bye) return handleBye(id);
+  if(r.joke) return tellJoke(id);
+  await say(r.say, id);
+}
+
+async function conversation(id){
+  const tl = timeLine();
+  await say(pick(['Hello?', 'Hey there!', 'Hello, this is Hank!']), id);
+  await sleep(250);
+  await say(pick(['Hey, {k}! Is that you?', 'Well hi, {k}! Good to hear from you, buddy!', 'Hey {k}! My favorite helper!']), id);
+  let t = await hear(id);
+  let s = special(t); if(s?.bye) return handleBye(id);
+  await say(pick(['How are you doing today?', 'How is it going, buddy?']), id);
+  t = await hear(id);
+  s = special(t);
+  if(s?.bye) return handleBye(id);
+  if(s?.say) await say(s.say, id);
+  else if(has(t, ['bad','not good','not great','sad'])) await say('Aw, I am sorry, {k}. Talking to a friend always helps.', id);
+  else await say(pick(['Glad to hear it!', 'Awesome!', 'Good, good!']), id);
+  await say('I am doing great, thanks for asking!', id);
+
+  // remember last call
+  if(mem.fav.truck && Math.random() < 0.6) await say(`Hey, I saw a big ${mem.fav.truck} today, and I thought of you!`, id);
+  else if(mem.fav.tool && Math.random() < 0.6) await say(`Guess what, I used my ${mem.fav.tool} today, and I thought of you!`, id);
+
+  if(tl.late){
+    await say(tl.s, id);
+    await say('Little builders need their sleep so they are strong for tomorrow.', id);
+    await ask(id, {ask:'Did you brush your teeth?', type:'yesno', yes:'Nice job! Shiny teeth!', no:'Ha ha! Better go do that, buddy!'});
+    await say('Okay, {k}. Sleep tight. Good night, buddy! Bye bye!', id);
+    throw new Hangup();
+  }
+
+  hammer(); await sleep(1000); check(id);
+  await say('Oops, sorry, that was my hammer! ' + tl.s + ' Right now I am ' + cur.project.now + '.', id);
+  await ask(id, cur.project);
+
+  // a few questions, then wrap up
+  const pool = QUESTIONS.slice().sort(() => Math.random() - 0.5);
+  const n = 4 + Math.floor(Math.random()*3);
+  for(let i=0;i<n && pool.length;i++){
+    await sleep(300);
+    if(i === 2 && Math.random() < 0.5){ hammer(); await sleep(1000); }
+    await ask(id, pool.shift());
+  }
+
+  await say('Well {k}, I better get back to work before my glue dries! Thanks for calling me. Can you say bye bye?', id);
+  try{ await hear(id, 6000); }catch(e){ if(!(e instanceof Hangup)) throw e; }
+  await say('Bye bye, {k}! Talk to you soon. Keep on building!', id);
+  throw new Hangup();
+}
+
+let timer, wake;
+function tick(){
+  clearInterval(timer);
+  const f = () => { const s = Math.floor((Date.now() - cur.start)/1000); $('#st').textContent = `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; };
+  f(); timer = setInterval(f, 500);
+}
+function endCall(natural){
+  const c = cur; live = 0;
+  clearInterval(timer);
+  synth?.cancel();
+  closeMic();
+  try{ wake?.release(); }catch(e){} wake = null;
+  $('#ava').classList.remove('talk','ring');
+  $('#st').textContent = 'Call Ended';
+  if(natural) hangupTones(); else click();
+  if(c){ mem.calls.push({t:Date.now(), d: c.start ? Math.round((Date.now()-c.start)/1000) : 0}); mem.calls = mem.calls.slice(-30); save(); }
+  renderRecents();
+  setTimeout(() => { if(!live) show('home'); }, 1500);
+}
+
+$('#callBtn').addEventListener('click', startCall);
+$('#end').addEventListener('click', () => { if(live) endCall(false); });
+
+/* ---------- grown-up settings: press and hold the gear ---------- */
+let holdT;
+const gear = $('#gear');
+const holdStart = e => { e.preventDefault(); $('#hold').style.display='flex'; holdT = setTimeout(openSettings, 1500); };
+const holdEnd = () => { clearTimeout(holdT); $('#hold').style.display='none'; };
+gear.addEventListener('pointerdown', holdStart);
+['pointerup','pointerleave','pointercancel'].forEach(ev => gear.addEventListener(ev, holdEnd));
+gear.addEventListener('contextmenu', e => e.preventDefault());
+function openSettings(){
+  holdEnd();
+  $('#kid').value = mem.kid; $('#pitch').value = mem.pitch; $('#rate').value = mem.rate;
+  fillVoices();
+  $('#micinfo').textContent = SR
+    ? 'Speech understanding is on: Hank listens for words like tools and trucks.'
+    : 'This browser can’t turn speech into words, so Hank listens for when your child talks and stops, then answers.';
+  show('set');
+}
+const applySettings = () => { mem.kid = $('#kid').value.trim() || 'Eli'; mem.voice = $('#voice').value; mem.pitch = +$('#pitch').value; mem.rate = +$('#rate').value; save(); };
+$('#test').addEventListener('click', () => { applySettings(); synth?.cancel(); live = -1; say('Hey there, {k}! This is Hank. Let’s build something!', -1).catch(()=>{}).finally(() => { if(live === -1) live = 0; }); });
+$('#forget').addEventListener('click', () => { mem.calls = []; mem.fav = {}; mem.lastProject = ''; save(); renderRecents(); $('#forget').textContent = 'Cleared'; });
+$('#done').addEventListener('click', () => { applySettings(); $('#forget').textContent = 'Reset memory'; show('home'); });
+
+renderRecents();
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
