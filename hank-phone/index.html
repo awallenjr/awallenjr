@@ -104,6 +104,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
     <label>Talking speed <input id="rate" type="range" min="0.7" max="1.2" step="0.05"></label>
     <div class="row"><button id="test">Test voice</button><button id="forget">Reset memory</button></div>
     <p id="micinfo"></p>
+    <p>★ = more natural voice. On iPhone you can add a much better one for free: Settings → Accessibility → Spoken Content → Voices → English, then download a “Premium” or “Enhanced” voice like Nathan, Evan or Tom. Then pick it here.</p>
     <div class="row"><button class="pri" id="done">Done</button></div>
   </div>
 </section>
@@ -117,8 +118,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const LS = 'hank-phone-v1';
 
 /* ---------- memory ---------- */
-let mem = {kid:'Eli', voice:'', pitch:0.85, rate:0.95, calls:[], fav:{}, lastProject:'', facts:[]};
+let mem = {kid:'Eli', voice:'', pitch:1, rate:1, vv:2, calls:[], fav:{}, lastProject:'', facts:[]};
 try { Object.assign(mem, JSON.parse(localStorage.getItem(LS) || '{}')); } catch(e) {}
+if(mem.vv !== 2){ mem.vv = 2; mem.pitch = 1; mem.rate = 1; mem.voice = ''; } // drop the old low-pitch default
 const save = () => { try { localStorage.setItem(LS, JSON.stringify(mem)); } catch(e) {} };
 const K = () => mem.kid || 'buddy';
 
@@ -180,19 +182,31 @@ function hammer(){ // little workshop sound in the background
 
 /* ---------- voice ---------- */
 const synth = window.speechSynthesis;
-const MALE = /(aaron|arthur|daniel|fred|alex|tom|reed|rocko|ralph|eddy|grandpa|evan|nathan|oliver|gordon|guy|david|mark|james|george|rishi|male|lee|junior)/i;
-function voices(){ return synth ? synth.getVoices().filter(v => /^en/i.test(v.lang)) : []; }
+// Old novelty / robot voices that sound creepy - never use these
+const NOVELTY = /(albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|jester|organ|superstar|trinoids|whisper|wobble|zarvox|pipe organ|grandpa|grandma|rocko|eddy|flo|reed|sandy|shelley|ralph|fred|junior|kathy|princess|vicki|victoria|espeak|robot)/i;
+const MALE = /(aaron|arthur|daniel|alex|tom|evan|nathan|oliver|gordon|guy|david|mark|james|george|rishi|lee|andrew|brian|christopher|eric|roger|steffan|ryan|davis|jason|tony|male)/i;
+const FEMALE = /(samantha|karen|moira|tessa|zira|susan|hazel|ava|allison|nicky|zoe|serena|kate|female|jenny|aria|sonia|libby|emma|michelle|catherine|natasha|clara|joanna)/i;
+function score(v){
+  let s = 0;
+  if(/premium|enhanced|natural|neural|online/i.test(v.name)) s += 50;   // the good-sounding voices
+  if(/google/i.test(v.name)) s += 20;
+  if(MALE.test(v.name)) s += 30;
+  if(FEMALE.test(v.name)) s -= 30;
+  if(/en.US/i.test(v.lang)) s += 10;
+  if(v.localService === false) s += 5;
+  return s;
+}
+function voices(){
+  return synth ? synth.getVoices().filter(v => /^en/i.test(v.lang) && !NOVELTY.test(v.name)).sort((a,b) => score(b) - score(a)) : [];
+}
 function hankVoice(){
   const vs = voices();
-  return vs.find(v => v.name === mem.voice)
-      || vs.find(v => /en.US/i.test(v.lang) && /(aaron|evan|nathan|tom|alex|guy|david)/i.test(v.name))
-      || vs.find(v => MALE.test(v.name))
-      || vs.find(v => /en.US/i.test(v.lang)) || vs[0] || null;
+  return vs.find(v => v.name === mem.voice) || vs[0] || null;
 }
 function fillVoices(){
   const sel = $('#voice'), vs = voices(), cur = hankVoice();
   sel.innerHTML = '';
-  for(const v of vs){ const o = document.createElement('option'); o.value = v.name; o.textContent = `${v.name} (${v.lang})`; if(cur && v.name===cur.name) o.selected = true; sel.append(o); }
+  for(const v of vs){ const o = document.createElement('option'); o.value = v.name; o.textContent = `${score(v) >= 50 ? '\u2605 ' : ''}${v.name} (${v.lang})`; if(cur && v.name===cur.name) o.selected = true; sel.append(o); }
 }
 if(synth){ synth.onvoiceschanged = fillVoices; }
 
@@ -200,7 +214,36 @@ let live = 0; // id of the active call; 0 = none
 class Hangup extends Error {}
 const check = id => { if(live !== id) throw new Hangup(); };
 
-function sayOne(text, id){
+/* Hank's recorded lines: a/<key>.mp3, listed in a/index.json. Anything not recorded falls back to the phone's own voice. */
+const hashKey = t => { let x = 0x811c9dc5; for(const c of t.trim()){ x ^= c.codePointAt(0); x = Math.imul(x, 16777619) >>> 0; } return x.toString(36); };
+let clips = new Set(), bufs = new Map(), line = null;
+fetch('a/index.json').then(r => r.json()).then(a => { clips = new Set(a); }).catch(() => {});
+function phoneLine(){ // makes the voice sound like it's coming through a phone
+  if(line) return line;
+  const c = audio(), hp = c.createBiquadFilter(), lp = c.createBiquadFilter(), g = c.createGain();
+  hp.type = 'highpass'; hp.frequency.value = 220; lp.type = 'lowpass'; lp.frequency.value = 4500; g.gain.value = 1.15;
+  hp.connect(lp); lp.connect(g); g.connect(c.destination);
+  return line = hp;
+}
+async function getClip(k){
+  if(bufs.has(k)) return bufs.get(k);
+  const p = fetch('a/' + k + '.mp3').then(r => { if(!r.ok) throw 0; return r.arrayBuffer(); })
+    .then(ab => new Promise((ok, no) => audio().decodeAudioData(ab, ok, no)));
+  bufs.set(k, p); p.catch(() => bufs.delete(k));
+  return p;
+}
+function prefetch(texts){ for(const t of texts) for(const p of split(t)){ const k = hashKey(p); if(clips.has(k)) getClip(k).catch(()=>{}); } }
+let src = null;
+async function playClip(k){
+  const buf = await getClip(k);
+  return new Promise(res => {
+    const s = audio().createBufferSource(); s.buffer = buf; s.connect(phoneLine());
+    s.onended = () => { if(src === s) src = null; res(); };
+    src = s; s.start();
+  });
+}
+function stopVoice(){ try{ src?.stop(); }catch(e){} src = null; synth?.cancel(); }
+function speakTTS(text){
   return new Promise(res => {
     if(!synth){ setTimeout(res, 300 + text.length*55); return; }
     const u = new SpeechSynthesisUtterance(text), v = hankVoice();
@@ -212,12 +255,19 @@ function sayOne(text, id){
     synth.speak(u);
   });
 }
+async function sayOne(text){
+  const k = hashKey(text);
+  if(clips.has(k)){ try{ return await playClip(k); }catch(e){} }
+  return speakTTS(text);
+}
+const split = t => (t.replace(/\{k\}/g, K()).match(/[^.!?…]+[.!?…]*\s*/g) || [t]).map(x => x.trim()).filter(Boolean);
 async function say(text, id){
   check(id);
-  const parts = text.replace(/\{k\}/g, K()).match(/[^.!?…]+[.!?…]*\s*/g) || [text];
+  const parts = split(text);
+  prefetch(parts.slice(1));
   $('#ava').classList.add('talk');
   try{
-    for(const p of parts){ check(id); await sayOne(p.trim(), id); await sleep(140); }
+    for(const p of parts){ check(id); await sayOne(p); check(id); await sleep(110); }
   } finally { $('#ava').classList.remove('talk'); }
   check(id);
 }
@@ -287,16 +337,16 @@ const TOOLS = {
   ladder:['ladder'], 'tool box':['toolbox','tool box'], paintbrush:['paint brush','paintbrush','paint'], shovel:['shovel'], nail:['nail','nails'], screw:['screw','screws']
 };
 const TOOL_SAY = {
-  hammer:'The hammer! Bang bang bang! That is one of my very favorites too.',
+  hammer:'The hammer! Bang bang bang! That’s one of my very favorites too.',
   screwdriver:'A screwdriver! Righty tighty, lefty loosey. You know your stuff!',
   drill:'Ooh, the drill! Rrrrrrr! It makes holes super fast.',
   saw:'A saw! Back and forth, back and forth. We always let grown-ups use the saw, right?',
-  wrench:'A wrench! That is for tightening big bolts. Crank crank crank!',
-  'tape measure':'A tape measure! Measure twice, cut once. That is what I always say.',
+  wrench:'A wrench! That’s for tightening big bolts. Crank crank crank!',
+  'tape measure':'A tape measure! Measure twice, cut once. That’s what I always say.',
   level:'A level! That little bubble tells me if things are nice and straight.',
   pliers:'Pliers! Pinch and grab! Those are super handy.',
-  ladder:'A ladder! Up, up, up! I always have somebody hold it for me so it is safe.',
-  'tool box':'A tool box! That is where all the good stuff lives.',
+  ladder:'A ladder! Up, up, up! I always have somebody hold it for me so it’s safe.',
+  'tool box':'A tool box! That’s where all the good stuff lives.',
   paintbrush:'Painting! Swish, swish. I love making things colorful.',
   shovel:'A shovel! Dig dig dig! Great for digging holes for fence posts.',
   nail:'Nails! You need a hammer for those. Bang bang!',
@@ -325,17 +375,17 @@ const has = (t, words) => words.some(w => new RegExp('\\b' + w + '\\b').test(t))
 const found = (t, map) => Object.keys(map).find(k => has(t, map[k]));
 
 const GENERIC = [
-  'Wow! Really? That is so cool.', 'Ha ha! I love that.', 'No way! That is awesome, {k}.', 'Is that right? You are one smart builder.',
-  'Oh yeah? Neat!', 'Ha! You crack me up, {k}.', 'Wow, I did not know that!', 'That sounds like fun!', 'Huh! Good thinking.'
+  'Wow! Really? That’s so cool.', 'Ha ha! I love that.', 'No way! That’s awesome, {k}.', 'Is that right? You’re one smart builder.',
+  'Oh yeah? Neat!', 'Ha! You crack me up, {k}.', 'Wow, I didn’t know that!', 'That sounds like fun!', 'Huh! Good thinking.'
 ];
 
 /* projects: one per call */
 const PROJECTS = [
   {id:'birdhouse', now:'building a little birdhouse for the bluebirds', ask:'What color do you think I should paint it?', type:'color'},
-  {id:'door', now:'fixing a squeaky door. It goes eeeeeek every time you open it', ask:'Can you make a squeaky door sound for me?', type:'sound', good:'Ha ha! That is exactly what it sounds like! I better grab my oil can.'},
-  {id:'doghouse', now:'building a doghouse for my neighbor’s new puppy', ask:'Do you think the puppy wants a big door or a little door?', type:'any', good:'Good idea! I will write that down on my plan.'},
+  {id:'door', now:'fixing a squeaky door. It goes eeeeeek every time you open it', ask:'Can you make a squeaky door sound for me?', type:'sound', good:'Ha ha! That’s exactly what it sounds like! I better grab my oil can.'},
+  {id:'doghouse', now:'building a doghouse for my neighbor’s new puppy', ask:'Do you think the puppy wants a big door or a little door?', type:'any', good:'Good idea! I’ll write that down on my plan.'},
   {id:'table', now:'fixing a wobbly table. It goes wibble wobble, wibble wobble', ask:'Should I use a hammer or a screwdriver?', type:'tool'},
-  {id:'treehouse', now:'putting a new ladder on a treehouse', ask:'Do you like climbing up high?', type:'yesno', yes:'Me too! But we always hold on tight.', no:'That is okay! Some of us like to stay on the ground. I like the ground too.'},
+  {id:'treehouse', now:'putting a new ladder on a treehouse', ask:'Do you like climbing up high?', type:'yesno', yes:'Me too! But we always hold on tight.', no:'That’s okay! Some of us like to stay on the ground. I like the ground too.'},
   {id:'toybox', now:'building a wooden toy box', ask:'What toys would you put in a toy box?', type:'any', good:'Ooh, those would fit perfect in there!'},
   {id:'fence', now:'fixing a fence. A big wind blew a board right off', ask:'Can you blow like the wind? Let me hear it!', type:'sound', good:'Whoa! Hold onto your hat! That was a big wind!'},
   {id:'sandbox', now:'building a sandbox for some kids down the street', ask:'What would you build in a sandbox?', type:'any', good:'A builder through and through!'}
@@ -345,43 +395,43 @@ const QUESTIONS = [
   {ask:'Hey {k}, what is your favorite tool?', type:'tool'},
   {ask:'Do you like big trucks? Which one is your favorite?', type:'truck'},
   {ask:'So what did you do today?', type:'any'},
-  {ask:'Did you build anything today?', type:'yesno', yes:'You did? That is awesome! You are a real builder.', no:'That is okay. Maybe you can build a block tower later!'},
+  {ask:'Did you build anything today?', type:'yesno', yes:'You did? That’s awesome! You’re a real builder.', no:'That’s okay. Maybe you can build a block tower later!'},
   {ask:'Can you make a hammer sound for me? Bang bang bang!', type:'sound', good:'Woo! That was a great hammer sound!'},
   {ask:'What sound does a drill make?', type:'sound', good:'Ha ha! That sounds just like my drill!'},
   {ask:'If you had a tool belt, what would you put in it?', type:'tool'},
-  {ask:'Are you being a good helper for your mom and dad?', type:'yesno', yes:'I knew it! Good helpers are the best builders.', no:'Ha ha! Well, maybe you can help them with something today. That is what builders do!'},
-  {ask:'Do you wear safety goggles when you help? They keep your eyes safe!', type:'yesno', yes:'That is my guy! Safety first!', no:'Next time, ask a grown-up for some goggles. Safety first, buddy!'},
-  {ask:'What do you want to build when you grow up?', type:'any', good:'That is a big project! I bet you could do it.'},
+  {ask:'Are you being a good helper for your mom and dad?', type:'yesno', yes:'I knew it! Good helpers are the best builders.', no:'Ha ha! Well, maybe you can help them with something today. That’s what builders do!'},
+  {ask:'Do you wear safety goggles when you help? They keep your eyes safe!', type:'yesno', yes:'That’s my guy! Safety first!', no:'Next time, ask a grown-up for some goggles. Safety first, buddy!'},
+  {ask:'What do you want to build when you grow up?', type:'any', good:'That’s a big project! I bet you could do it.'},
   {ask:'Want to hear a joke?', type:'joke'},
   {ask:'Can you count to five with me?', type:'count'},
-  {ask:'What is your favorite color?', type:'color'}
+  {ask:'What’s your favorite color?', type:'color'}
 ];
 const JOKES = [
   ['What do you call a dinosaur with a tool belt?', 'A Tool-rannosaurus Rex! Ha ha ha!'],
   ['Why did the toolbox take a nap?', 'Because it was all worn out from working! Ha ha!'],
-  ['What did the hammer say to the nail?', 'I have been pounding on you all day! Ha!'],
+  ['What did the hammer say to the nail?', 'I’ve been pounding on you all day! Ha!'],
   ['Why do builders love their trucks?', 'Because they are wheel-y good! Ha ha!']
 ];
 
 function timeLine(){
   const h = new Date().getHours();
-  if(h < 6 || h >= 20) return {late:true, s:'Whoa, it is pretty late, {k}! I am just about to go to sleep.'};
-  if(h < 11) return {s:'I am drinking my morning coffee and loading up my truck.'};
-  if(h < 14) return {s:'I am on my lunch break, eating a great big sandwich.'};
-  if(h < 18) return {s:'I am out in my workshop.'};
-  return {s:'I am cleaning up my tools and putting them away for the night.'};
+  if(h < 6 || h >= 20) return {late:true, s:'Whoa, it’s pretty late, {k}! I’m just about to go to sleep.'};
+  if(h < 11) return {s:'I’m drinking my morning coffee and loading up my truck.'};
+  if(h < 14) return {s:'I’m on my lunch break, eating a great big sandwich.'};
+  if(h < 18) return {s:'I’m out in my workshop.'};
+  return {s:'I’m cleaning up my tools and putting them away for the night.'};
 }
 
 /* react to anything a child says, in any part of the call */
 function special(t){
   if(!t) return null;
   if(has(t, ['bye','goodbye','good bye','see ya','see you','gotta go','got to go','hang up'])) return {bye:true};
-  if(/love you/.test(t)) return {say:'Aw, that is so nice! You are my favorite helper, {k}.'};
-  if(has(t, ['sad','hurt','owie','ouch','scared','mad','grumpy','cry','crying','sick'])) return {say:'Oh no, {k}. I am sorry. Maybe a big hug from your mom or dad will help. Hugs fix almost everything.'};
-  if(has(t, ['broke','broken','break','fix'])) return {say:'Uh oh! Something broke? Ask a grown-up to help, and we will fix it. Builders fix things!'};
-  if(/what (are|r) (you|ya) doing|whatcha doing|what you doing/.test(t)) return {say:'I am ' + cur.project.now + '!'};
-  if(/where (are|r) you/.test(t)) return {say:'I am at my workshop! It is full of tools and sawdust.'};
-  if(/how old/.test(t)) return {say:'Ha ha, I am old enough to have a whole lot of tools!'};
+  if(/love you/.test(t)) return {say:'Aw, that’s so nice! You’re my favorite helper, {k}.'};
+  if(has(t, ['sad','hurt','owie','ouch','scared','mad','grumpy','cry','crying','sick'])) return {say:'Oh no, {k}. I’m sorry. Maybe a big hug from your mom or dad will help. Hugs fix almost everything.'};
+  if(has(t, ['broke','broken','break','fix'])) return {say:'Uh oh! Something broke? Ask a grown-up to help, and we’ll fix it. Builders fix things!'};
+  if(/what (are|r) (you|ya) doing|whatcha doing|what you doing/.test(t)) return {say:'I’m ' + cur.project.now + '!'};
+  if(/where (are|r) you/.test(t)) return {say:'I’m at my workshop! It’s full of tools and sawdust.'};
+  if(/how old/.test(t)) return {say:'Ha ha, I’m old enough to have a whole lot of tools!'};
   if(/come (over|to my)|can you come/.test(t)) return {say:'That would be fun! Ask your mom or dad, and maybe someday we can build something together.'};
   if(has(t, ['joke','funny'])) return {joke:true};
   if(has(t, ['dinosaur','dinosaurs','t rex'])) return {say:'Dinosaurs! RAWR! Did you know some dinosaurs were as big as a crane?'};
@@ -395,7 +445,7 @@ function react(q, t){
   if(q.type === 'tool'){
     const k = found(t, TOOLS);
     if(k){ mem.fav.tool = k; save(); return {say:TOOL_SAY[k]}; }
-    return {say:pick(['Good one! I have one of those in my truck.', 'Oh yeah, that is a good tool!', 'Ooh, nice pick, {k}!'])};
+    return {say:pick(['Good one! I’ve got one of those in my truck.', 'Oh yeah, that’s a good tool!', 'Ooh, nice pick, {k}!'])};
   }
   if(q.type === 'truck'){
     const k = found(t, TRUCKS);
@@ -405,8 +455,8 @@ function react(q, t){
   }
   if(q.type === 'color'){
     const c = COLORS.find(c => has(t, [c]));
-    if(c){ mem.fav.color = c; save(); return {say:c === 'rainbow' ? 'Rainbow! All the colors! That is the best idea ever!' : `Ooh, ${c}! That is a great color. I will grab my ${c} paint.`}; }
-    return {say:'Ooh, great color! I will grab that paint.'};
+    if(c){ mem.fav.color = c; save(); return {say:c === 'rainbow' ? 'Rainbow! All the colors! That’s the best idea ever!' : `Ooh, ${c}! That’s a great color. I’ll grab my ${c} paint.`}; }
+    return {say:'Ooh, great color! I’ll grab that paint.'};
   }
   if(q.type === 'yesno'){
     if(has(t, ['no','nope','nah','not'])) return {say:q.no};
@@ -453,8 +503,8 @@ async function hear(id, ms){
   if(r.spoke || r.text){ cur.silent = 0; return r.text; }
   cur.silent++;
   if(cur.silent === 1){ await say('{k}? Are you still there, buddy?', id); return hear(id, ms); }
-  if(cur.silent === 2){ await say('Hello? Hello? I think you are breaking up.', id); return hear(id, ms); }
-  await say('Hmm, I cannot hear you, {k}. I will talk to you later, okay? Bye bye!', id);
+  if(cur.silent === 2){ await say('Hello? Hello? I think you’re breaking up.', id); return hear(id, ms); }
+  await say('Hmm, I can’t hear you, {k}. I’ll talk to you later, okay? Bye bye!', id);
   throw new Hangup();
 }
 async function handleBye(id){
@@ -481,7 +531,7 @@ async function ask(id, q){
     return tellJoke(id);
   }
   if(q.type === 'count'){
-    if(has(t, ['no','nope','nah'])) return say('That is okay! We can count another time.', id);
+    if(has(t, ['no','nope','nah'])) return say('That’s okay! We can count another time.', id);
     return countFive(id);
   }
   const r = react(q, t);
@@ -502,9 +552,9 @@ async function conversation(id){
   s = special(t);
   if(s?.bye) return handleBye(id);
   if(s?.say) await say(s.say, id);
-  else if(has(t, ['bad','not good','not great','sad'])) await say('Aw, I am sorry, {k}. Talking to a friend always helps.', id);
+  else if(has(t, ['bad','not good','not great','sad'])) await say('Aw, I’m sorry, {k}. Talking to a friend always helps.', id);
   else await say(pick(['Glad to hear it!', 'Awesome!', 'Good, good!']), id);
-  await say('I am doing great, thanks for asking!', id);
+  await say('I’m doing great, thanks for asking!', id);
 
   // remember last call
   if(mem.fav.truck && Math.random() < 0.6) await say(`Hey, I saw a big ${mem.fav.truck} today, and I thought of you!`, id);
@@ -519,7 +569,7 @@ async function conversation(id){
   }
 
   hammer(); await sleep(1000); check(id);
-  await say('Oops, sorry, that was my hammer! ' + tl.s + ' Right now I am ' + cur.project.now + '.', id);
+  await say('Oops, sorry, that was my hammer! ' + tl.s + ' Right now I’m ' + cur.project.now + '.', id);
   await ask(id, cur.project);
 
   // a few questions, then wrap up
@@ -546,7 +596,7 @@ function tick(){
 function endCall(natural){
   const c = cur; live = 0;
   clearInterval(timer);
-  synth?.cancel();
+  stopVoice();
   closeMic();
   try{ wake?.release(); }catch(e){} wake = null;
   $('#ava').classList.remove('talk','ring');
@@ -578,7 +628,7 @@ function openSettings(){
   show('set');
 }
 const applySettings = () => { mem.kid = $('#kid').value.trim() || 'Eli'; mem.voice = $('#voice').value; mem.pitch = +$('#pitch').value; mem.rate = +$('#rate').value; save(); };
-$('#test').addEventListener('click', () => { applySettings(); synth?.cancel(); live = -1; say('Hey there, {k}! This is Hank. Let’s build something!', -1).catch(()=>{}).finally(() => { if(live === -1) live = 0; }); });
+$('#test').addEventListener('click', () => { applySettings(); stopVoice(); audio(); live = -1; say('Hey there, {k}! This is Hank. Let’s build something!', -1).catch(()=>{}).finally(() => { if(live === -1) live = 0; }); });
 $('#forget').addEventListener('click', () => { mem.calls = []; mem.fav = {}; mem.lastProject = ''; save(); renderRecents(); $('#forget').textContent = 'Cleared'; });
 $('#done').addEventListener('click', () => { applySettings(); $('#forget').textContent = 'Reset memory'; show('home'); });
 
